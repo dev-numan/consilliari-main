@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                      String              @id @default(uuid())
+  email                   String              @unique
+  full_name               String
+  email_verified          Boolean             @default(false)
+  is_onboarding_completed Boolean             @default(false)
+  current_onboarding_step Int                 @default(0)
+  salary_tab_last_accessed DateTime?
+  career_goals_tab_last_accessed DateTime?
+  career_roadmap_tab_last_accessed DateTime?
+  last_login              DateTime?
+  created_at              DateTime            @default(now())
+  updated_at              DateTime            @updatedAt
+  profile_picture         String?
+  stripeCustomerId        String?             @unique
+  pinecone_message_count           Int                 @default(0)
+  remaining_messages               Int                 @default(10)
+  COSAnalysis             COSAnalysis?
+  CareerGoals             CareerGoals[]
+  CareerRoadmap           CareerRoadmap?
+  ResumeAnalysis          ResumeAnalysis?
+  SalaryAnalysis          SalaryAnalysis?
+  Subscription            Subscription?
+  UserSettings            UserSettings?
+  Notification            Notification[]
+  Message                 Message[]
+  AICoachInsights         AICoachInsights?
+
+  @@map("Users")
+}
+
+model UserSettings {
+  id               String   @id @default(uuid())
+  user_id          String   @unique
+  resume_content   String
+  resume           Json
+  career_blueprint Json
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+  user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("UserSettings")
+}
+
+model ResumeAnalysis {
+  id                 String   @id @default(uuid())
+  user_id            String   @unique
+  analysis           Json
+  updated_resume_url String?
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+  user               User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("ResumeAnalysis")
+}
+
+model COSAnalysis {
+  id           String   @id @default(uuid())
+  user_id      String   @unique
+  analysis     Json
+  cos_pdf_url  String?
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("COSAnalysis")
+}
+
+model CareerGoals {
+  id                     String    @id @default(uuid())
+  user_id                String
+  goal_heading           String
+  goal_description       String
+  goal_deadline          DateTime?
+  created_at             DateTime  @default(now())
+  updated_at             DateTime  @updatedAt
+  goal_completion_status Boolean   @default(false)
+  goal_progress          String
+  milestones             Json
+  user                   User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("CareerGoals")
+}
+
+model CareerRoadmap {
+  id             String   @id @default(uuid())
+  user_id        String   @unique
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+  career_roadmap Json
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("CareerRoadmap")
+}
+
+model SalaryAnalysis {
+  id         String   @id @default(uuid())
+  user_id    String   @unique
+  analysis   Json
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("SalaryAnalysis")
+}
+
+model Plan {
+  id                       String         @id @default(uuid())
+  name                     String
+  type                     String
+  chatCount                Int
+  resumeStrengthWeakness   Boolean
+  stripeProductId          String?
+  stripePriceId            String?
+  careerRoadmapGeneration  Boolean
+  salaryNegotationStrategy Boolean
+  updateProfile            Boolean
+  COS                      Boolean?
+  isCareerGoals            Boolean?
+  Subscription             Subscription[]
+}
+
+model Subscription {
+  id                     String  @id @default(uuid())
+  user_id                String  @unique
+  plan_id                String
+  status                 String
+  stripe_status          String?
+  stripe_subscription_id String?
+  plan                   Plan    @relation(fields: [plan_id], references: [id])
+  user                   User    @relation(fields: [user_id], references: [id])
+}
+
+model Message {
+  id                    String            @id @default(uuid())
+  user_id               String
+  role                  String
+  content               String
+  created_at            DateTime          @default(now())
+  updated_at            DateTime          @updatedAt
+  user                  User              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("Messages")
+}
+
+model AICoachInsights {
+  id         String   @id @default(uuid())
+  user_id    String   @unique
+  insights   Json
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("AICoachInsights")
+}
+
+model Notification {
+  user_id    String
+  type       String
+  data       Json
+  read       Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
